@@ -7887,7 +7887,7 @@ a.anchor-link {
 <tr>
 <td>Grad-CAM interpretability check</td>
 <td>eyeballed on 3 cherry-picked photos</td>
-<td>Tested at scale by the <strong>HAAR</strong> metric over 20 photos (Comparison 3) and cross-checked with <strong>LIME</strong> (Comparison 5)</td>
+<td>Tested at scale by the <strong>HAAR</strong> metric and cross-checked with <strong>LIME</strong>, both over 20 photos (Comparison 5)</td>
 </tr>
 <tr>
 <td>Hand-crafted features vs. raw pixels (same Logistic Regression)</td>
@@ -7897,6 +7897,70 @@ a.anchor-link {
 </tbody>
 </table>
 <p><em>(Housekeeping: Model A is retrained here under an explicit fit/validation split, so its re-measured baseline shifts slightly from Assignment 1's, 0.682 to 0.713 ROC-AUC, and its default-threshold catch rate from 5/13 to 8/13; Comparison 1 explains why these stay directly comparable to Assignment 1.)</em></p>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=97d19e10">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="Map-of-This-Notebook:-What-Each-Comparison-Found">Map of This Notebook: What Each Comparison Found<a class="anchor-link" href="#Map-of-This-Notebook:-What-Each-Comparison-Found">¶</a></h2><p>The pipeline is long because it runs six comparisons and three new metrics. This table is the whole
+story at a glance; each row links to the section that works it out in full.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Comparison</th>
+<th>The question it asks</th>
+<th>What it found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Data augmentation</td>
+<td>Does augmenting the minority allergen class raise the catch rate?</td>
+<td>ROC-AUC up (0.713 → 0.738), but the catch rate did not move (8/13 both times).</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Fine-tuning</td>
+<td>Does unfreezing MobileNetV2's top layers help on 126 photos?</td>
+<td>No. It overfit: ROC-AUC fell, and the catch rate dropped to 7/13.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Grad-CAM masking</td>
+<td>Does showing the model only the pixels it attends to raise accuracy?</td>
+<td>No, it hurt. The food region carries the allergen signal (0/13 caught without it); the background adds context on top.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Autoencoder representation</td>
+<td>Does a representation the images learned on their own separate the classes better?</td>
+<td>No. The latent features tie raw pixels (0.430); reconstruction error classifies at chance (0.534).</td>
+</tr>
+<tr>
+<td>5</td>
+<td>LIME vs. Grad-CAM</td>
+<td>Do the highlighted regions actually land on the allergen food?</td>
+<td>HAAR 61% vs. LAAR 83%: LIME aligned more often, but the gap is not significant (McNemar p = 0.219).</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Background-swap</td>
+<td>When food and background are split apart, which does the model follow?</td>
+<td>A modest lean toward the background: BCR 0.569, cluster-bootstrap 95% CI [0.486, 0.653].</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The through-line:</strong> both levers for improving the model (augmentation, fine-tuning) failed to move
+the catch rate, so with only 126 training photos the data, not the model, is the ceiling. The
+interpretability half (Comparisons 3, 5, 6) characterizes what the frozen model is actually keying
+on, which Assignment 1 had only checked on 3 photos.</p>
 </div>
 </div>
 </div>
@@ -8946,7 +9010,8 @@ B: with augmentation                    0.748           0.720                 61
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="Result-and-Discussion:-Augmentation">Result and Discussion: Augmentation<a class="anchor-link" href="#Result-and-Discussion:-Augmentation">¶</a></h3><p><strong>What the training curves above actually show.</strong> Both models' train loss keeps dropping through all 15 epochs while validation loss flattens out (Model A) or turns back upward after roughly epoch 6 (Model B), the standard signature of overfitting on a fit set this small. Model B's gap between train and validation is visibly wider than Model A's, consistent with the caveat already flagged in the optimization write-up above (Section 5): Model B sees more than twice the fit-set photos over the same fixed 15-epoch, no-early-stopping budget, so it has more opportunity to fit its own training data specifically. The headline ROC-AUC and accuracy numbers below come from the held-out test set, not these curves, so the comparison still stands. The overfitting gap is a cost of the fixed 15-epoch, no-early-stopping budget (Section 5).</p>
+<h3 id="Result-and-Discussion:-Augmentation">Result and Discussion: Augmentation<a class="anchor-link" href="#Result-and-Discussion:-Augmentation">¶</a></h3><p><strong>Takeaway: augmentation lifted the model's ranking (ROC-AUC 0.713 → 0.738) but did not move the catch rate (8/13 both times), the specific weakness it was built to fix.</strong></p>
+<p><strong>What the training curves above actually show.</strong> Both models' train loss keeps dropping through all 15 epochs while validation loss flattens out (Model A) or turns back upward after roughly epoch 6 (Model B), the standard signature of overfitting on a fit set this small. Model B's gap between train and validation is visibly wider than Model A's, consistent with the caveat already flagged in the optimization write-up above (Section 5): Model B sees more than twice the fit-set photos over the same fixed 15-epoch, no-early-stopping budget, so it has more opportunity to fit its own training data specifically. The headline ROC-AUC and accuracy numbers below come from the held-out test set, not these curves, so the comparison still stands. The overfitting gap is a cost of the fixed 15-epoch, no-early-stopping budget (Section 5).</p>
 <table>
 <thead>
 <tr>
@@ -9186,8 +9251,7 @@ separately (the same lesson as Comparison 1's augmentation result).</p>
 fixing the catch rate; fine-tuning (more trainable weights) overfit and hurt it. Both standard levers
 for squeezing more out of a transfer model ran into the same wall: with only 126 training photos, the
 frozen Model A is already near the ceiling this dataset supports. The limiting factor is the amount of
-labeled data, not the choice of model or training recipe, a more useful and more honest conclusion
-than a lucky fractional AUC gain would have been. This reading is backed by uncertainty, not just the point estimates: Assignment 1's bootstrap 95% CI for the transfer model on this same 50-photo test set was about $[0.53, 0.83]$ (half-width $\approx 0.15$), and every model here, A (0.713), B (0.738), and all three fine-tuned variants (0.640-0.680), sits inside that band. The differences between them are within the sampling noise a 50-photo test set carries, so no one of them is reliably better than Model A.</p>
+labeled data, not the choice of model or training recipe. This reading is backed by uncertainty, not just the point estimates: Assignment 1's bootstrap 95% CI for the transfer model on this same 50-photo test set was about $[0.53, 0.83]$ (half-width $\approx 0.15$), and every model here, A (0.713), B (0.738), and all three fine-tuned variants (0.640-0.680), sits inside that band. The differences between them are within the sampling noise a 50-photo test set carries, so no one of them is reliably better than Model A.</p>
 </div>
 </div>
 </div>
@@ -9435,8 +9499,7 @@ less, 25%) on the same frozen Model A, no retraining, same as the main experimen
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Result</strong>: masking hurts relative to the full image (ROC-AUC=0.713, accuracy=0.660) at all three
-thresholds tested:</p>
+<p><strong>Result</strong>: masking hurts relative to the full image at all three thresholds tested.</p>
 <table>
 <thead>
 <tr>
@@ -9467,16 +9530,10 @@ thresholds tested:</p>
 </tr>
 </tbody>
 </table>
-<p>The qualitative finding, masking hurts relative to the full image, holds at all three cutoffs, so
-it is not an artifact of the specific 50% choice. The three masked variants are not a clean monotonic story: ROC-AUC is lowest (0.503,
-barely above chance) under the most aggressive masking (keep 25%), while accuracy is actually
-<em>highest</em> (0.580) at that same setting. This divergence is consistent with the black-fill caveat
-above: more aggressive masking replaces more of the image with the extreme $-1$ input value, a
-larger distribution shift, which could compress the model's predictions toward a less
-discriminative pattern that happens to help raw threshold accuracy on an imbalanced test set (74%
-safe) while actively destroying ranking ability (ROC-AUC). This is a plausible explanation, not a
-confirmed one, separating it cleanly from a pure information-loss story would need the
-mid-gray/blurred-fill control noted above, not attempted here.</p>
+<p>The drop holds at every cutoff, so it is not an artifact of the specific 50% choice. The pattern is
+not cleanly monotonic: the most aggressive masking (keep 25%) gives the worst ROC-AUC (0.503, barely
+above chance) but the highest raw accuracy (0.580). That accuracy-versus-ranking divergence, and the
+black-fill distribution-shift caveat behind it, are taken up in the synthesis below.</p>
 </div>
 </div>
 </div>
@@ -9638,7 +9695,8 @@ Autoencoder latent bottleneck (NEW)        4096          0.430
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="Result-and-Discussion:-Autoencoder-Representation">Result and Discussion: Autoencoder Representation<a class="anchor-link" href="#Result-and-Discussion:-Autoencoder-Representation">¶</a></h3><table>
+<h3 id="Result-and-Discussion:-Autoencoder-Representation">Result and Discussion: Autoencoder Representation<a class="anchor-link" href="#Result-and-Discussion:-Autoencoder-Representation">¶</a></h3><p><strong>Takeaway: the autoencoder's learned representation did not help, its latent features tie raw pixels (0.430) and sit below the hand-crafted features.</strong></p>
+<table>
 <thead>
 <tr>
 <th>Representation</th>
@@ -9903,7 +9961,8 @@ predictive power: with n = 199, a t-test can flag a difference far too small to 
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="Manual-Review">Manual Review<a class="anchor-link" href="#Manual-Review">¶</a></h3><p>Each of the 20 overlay images was viewed directly and judged: does the Grad-CAM heatmap's
+<h3 id="Manual-Review">Manual Review<a class="anchor-link" href="#Manual-Review">¶</a></h3><p><strong>Takeaway: the model's attention lands on the real allergen food in 61% of judgeable photos (HAAR = 11/18), confirming at 20 photos what Assignment 1 could only guess from 3, often right, but wrong a substantial minority of the time.</strong></p>
+<p>Each of the 20 overlay images was viewed directly and judged: does the Grad-CAM heatmap's
 hottest region visually overlap the photo's actual allergen-containing food item (egg, nut, or
 onion, per Assignment 1's allergen categories)?</p>
 <table>
@@ -10178,9 +10237,9 @@ and provenance (Ribeiro et al. 2016), is in Appendix A5.</strong> LIME is far mo
 <div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="6b783cba-d475-4523-ac34-5883173f3c72" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="4c38573a-ba82-46c8-b8b4-cb812e9eee2a" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('6b783cba-d475-4523-ac34-5883173f3c72');
+var element = document.getElementById('4c38573a-ba82-46c8-b8b4-cb812e9eee2a');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "ff9dbdb6a5b4481e90c5cf1cf1f51a61", "version_major": 2, "version_minor": 0}
@@ -10189,9 +10248,9 @@ var element = document.getElementById('6b783cba-d475-4523-ac34-5883173f3c72');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="f15ec720-fb3d-4f08-8fc1-d227915acccd" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="90972a23-0ba3-4a87-86fd-65d4719c7ea7" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('f15ec720-fb3d-4f08-8fc1-d227915acccd');
+var element = document.getElementById('90972a23-0ba3-4a87-86fd-65d4719c7ea7');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "991ee2e8491c4c57bd7e3858d9d44cb0", "version_major": 2, "version_minor": 0}
@@ -10200,9 +10259,9 @@ var element = document.getElementById('f15ec720-fb3d-4f08-8fc1-d227915acccd');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="1315e712-62d5-4ba3-9266-742537a638eb" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="1852c569-fa17-4a07-8532-2eca8d1420d5" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('1315e712-62d5-4ba3-9266-742537a638eb');
+var element = document.getElementById('1852c569-fa17-4a07-8532-2eca8d1420d5');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "e5a012019b36400b883156bc3a1e9e53", "version_major": 2, "version_minor": 0}
@@ -10211,9 +10270,9 @@ var element = document.getElementById('1315e712-62d5-4ba3-9266-742537a638eb');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="375970f2-73f0-436a-b8af-14b6e3f3410b" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="a87cf134-6f9f-42eb-83c8-9892fe93b954" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('375970f2-73f0-436a-b8af-14b6e3f3410b');
+var element = document.getElementById('a87cf134-6f9f-42eb-83c8-9892fe93b954');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "98161e0f4d69427589b730e388f7508c", "version_major": 2, "version_minor": 0}
@@ -10222,9 +10281,9 @@ var element = document.getElementById('375970f2-73f0-436a-b8af-14b6e3f3410b');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="1f0dd753-0e2e-4fe3-a84f-52cc1b7a35ff" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="cd44e0ec-eb68-457b-8311-c0f61212dd5d" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('1f0dd753-0e2e-4fe3-a84f-52cc1b7a35ff');
+var element = document.getElementById('cd44e0ec-eb68-457b-8311-c0f61212dd5d');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "07f6d8aa2fcf42f5972e970bcc70ef61", "version_major": 2, "version_minor": 0}
@@ -10233,9 +10292,9 @@ var element = document.getElementById('1f0dd753-0e2e-4fe3-a84f-52cc1b7a35ff');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="0b9fae41-3b98-4b11-a035-c30c085d4e53" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="1e3f5a96-be3d-42f4-bdde-40553cc29efe" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('0b9fae41-3b98-4b11-a035-c30c085d4e53');
+var element = document.getElementById('1e3f5a96-be3d-42f4-bdde-40553cc29efe');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "46b8a07f7ce24513a7638e153de78758", "version_major": 2, "version_minor": 0}
@@ -10244,9 +10303,9 @@ var element = document.getElementById('0b9fae41-3b98-4b11-a035-c30c085d4e53');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="a03b2cd4-98cd-454c-81d8-0a15454e747e" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="3598d164-cdc1-4d89-a1d8-3134b8eaba72" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('a03b2cd4-98cd-454c-81d8-0a15454e747e');
+var element = document.getElementById('3598d164-cdc1-4d89-a1d8-3134b8eaba72');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "9fbd36ea229e47808afb4d3b135aa55e", "version_major": 2, "version_minor": 0}
@@ -10255,9 +10314,9 @@ var element = document.getElementById('a03b2cd4-98cd-454c-81d8-0a15454e747e');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="d683cf89-df14-4811-9710-fc926912d006" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="7f68333b-b38d-48cb-bb6b-93cac7e6da94" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('d683cf89-df14-4811-9710-fc926912d006');
+var element = document.getElementById('7f68333b-b38d-48cb-bb6b-93cac7e6da94');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "03c5be5618a24ade872d893606866af3", "version_major": 2, "version_minor": 0}
@@ -10266,9 +10325,9 @@ var element = document.getElementById('d683cf89-df14-4811-9710-fc926912d006');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="f357c54a-ff3d-4088-b048-109bfa1dfa73" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="1a1f23ee-37ba-49f7-8644-fa2aa25ed89c" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('f357c54a-ff3d-4088-b048-109bfa1dfa73');
+var element = document.getElementById('1a1f23ee-37ba-49f7-8644-fa2aa25ed89c');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "ead7ba0c7dee4ebd9b894b3d9ed740fe", "version_major": 2, "version_minor": 0}
@@ -10277,9 +10336,9 @@ var element = document.getElementById('f357c54a-ff3d-4088-b048-109bfa1dfa73');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="908d1343-08d9-4cba-89b9-ca1a13a5780a" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="7f13dd2c-7323-4fbb-9538-ea7c15e4c86c" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('908d1343-08d9-4cba-89b9-ca1a13a5780a');
+var element = document.getElementById('7f13dd2c-7323-4fbb-9538-ea7c15e4c86c');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "1e8c88a9800b4ab5b6febdf435b3e483", "version_major": 2, "version_minor": 0}
@@ -10288,9 +10347,9 @@ var element = document.getElementById('908d1343-08d9-4cba-89b9-ca1a13a5780a');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="2c3f7383-61ca-4f5f-8221-f59c2adc1d33" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="92be370e-32c7-42f8-88f1-8f0ff62a81b0" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('2c3f7383-61ca-4f5f-8221-f59c2adc1d33');
+var element = document.getElementById('92be370e-32c7-42f8-88f1-8f0ff62a81b0');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "33868f771afe463dbcc62c507b54dc37", "version_major": 2, "version_minor": 0}
@@ -10299,9 +10358,9 @@ var element = document.getElementById('2c3f7383-61ca-4f5f-8221-f59c2adc1d33');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="d0fcd47d-8022-41b7-8eec-8c7ceb5fbbef" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="bcf1a48b-f699-481c-850d-22d15bbe63b2" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('d0fcd47d-8022-41b7-8eec-8c7ceb5fbbef');
+var element = document.getElementById('bcf1a48b-f699-481c-850d-22d15bbe63b2');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "a9dcad6484a548d495d5a7ebc8e91989", "version_major": 2, "version_minor": 0}
@@ -10310,9 +10369,9 @@ var element = document.getElementById('d0fcd47d-8022-41b7-8eec-8c7ceb5fbbef');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="12c20e48-4857-48e6-bd7b-627faf8100a2" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="6e6fc20d-3b20-451a-bd74-15339d2ad363" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('12c20e48-4857-48e6-bd7b-627faf8100a2');
+var element = document.getElementById('6e6fc20d-3b20-451a-bd74-15339d2ad363');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "07909bbb7abf48138865395310daeab2", "version_major": 2, "version_minor": 0}
@@ -10321,9 +10380,9 @@ var element = document.getElementById('12c20e48-4857-48e6-bd7b-627faf8100a2');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="200e5bd6-a6ab-4986-aa09-0e22fbe6e4a5" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="09e2c606-919b-4480-8b51-cda9ce804f4a" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('200e5bd6-a6ab-4986-aa09-0e22fbe6e4a5');
+var element = document.getElementById('09e2c606-919b-4480-8b51-cda9ce804f4a');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "3278525b91c84b02ac3dc9e4584f29ad", "version_major": 2, "version_minor": 0}
@@ -10332,9 +10391,9 @@ var element = document.getElementById('200e5bd6-a6ab-4986-aa09-0e22fbe6e4a5');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="cc1071f5-d937-4097-aeb3-2613ae58c07b" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="01132e00-00bc-497b-af80-1f460dc9348b" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('cc1071f5-d937-4097-aeb3-2613ae58c07b');
+var element = document.getElementById('01132e00-00bc-497b-af80-1f460dc9348b');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "94e43e1b99034c2795dd367020eed7ca", "version_major": 2, "version_minor": 0}
@@ -10343,9 +10402,9 @@ var element = document.getElementById('cc1071f5-d937-4097-aeb3-2613ae58c07b');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="ec802aee-ce74-4fd0-83ba-d6d3fcde734c" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="a7803d07-4ab2-4a29-a7fb-fbf1fc40c225" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('ec802aee-ce74-4fd0-83ba-d6d3fcde734c');
+var element = document.getElementById('a7803d07-4ab2-4a29-a7fb-fbf1fc40c225');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "a7e0596e5c0f403ebfa15b8a05f4c692", "version_major": 2, "version_minor": 0}
@@ -10354,9 +10413,9 @@ var element = document.getElementById('ec802aee-ce74-4fd0-83ba-d6d3fcde734c');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="d4a28e54-0102-4e06-b9a3-5276f6cd4138" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="b6a3f44b-013a-4a92-806e-df3831f6025a" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('d4a28e54-0102-4e06-b9a3-5276f6cd4138');
+var element = document.getElementById('b6a3f44b-013a-4a92-806e-df3831f6025a');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "3dc6e06324ad477785f142d42f4bc142", "version_major": 2, "version_minor": 0}
@@ -10365,9 +10424,9 @@ var element = document.getElementById('d4a28e54-0102-4e06-b9a3-5276f6cd4138');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="bca6b179-58ec-4c7d-849f-c8e5f1998daf" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="57af6551-17f9-4678-a97f-554097ea945f" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('bca6b179-58ec-4c7d-849f-c8e5f1998daf');
+var element = document.getElementById('57af6551-17f9-4678-a97f-554097ea945f');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "8508899695d04fb2815e3dbcd6476106", "version_major": 2, "version_minor": 0}
@@ -10376,9 +10435,9 @@ var element = document.getElementById('bca6b179-58ec-4c7d-849f-c8e5f1998daf');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="7615f8d9-4d29-49e0-8224-41d08892cc09" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="30cb851c-41b5-4643-8cdf-0ec7ba28d0dd" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('7615f8d9-4d29-49e0-8224-41d08892cc09');
+var element = document.getElementById('30cb851c-41b5-4643-8cdf-0ec7ba28d0dd');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "8c618d9ca15c49e78db082c41754a585", "version_major": 2, "version_minor": 0}
@@ -10387,9 +10446,9 @@ var element = document.getElementById('7615f8d9-4d29-49e0-8224-41d08892cc09');
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="907e50fa-6760-4d49-8ab4-4813f6a4fede" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="13884bce-1c0c-4398-905c-331b38043450" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('907e50fa-6760-4d49-8ab4-4813f6a4fede');
+var element = document.getElementById('13884bce-1c0c-4398-905c-331b38043450');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
 {"model_id": "2a5a811e436644d29b76fe4f25b4f912", "version_major": 2, "version_minor": 0}
@@ -11206,7 +11265,8 @@ an uncertainty estimate that respects this non-independence.</p>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="Result-and-Discussion:-Background-Swap-Confound-Test">Result and Discussion: Background-Swap Confound Test<a class="anchor-link" href="#Result-and-Discussion:-Background-Swap-Confound-Test">¶</a></h3><table>
+<h3 id="Result-and-Discussion:-Background-Swap-Confound-Test">Result and Discussion: Background-Swap Confound Test<a class="anchor-link" href="#Result-and-Discussion:-Background-Swap-Confound-Test">¶</a></h3><p><strong>Takeaway: with food and background split apart, the model leans modestly toward following the background (BCR = 0.569, 95% CI [0.486, 0.653]), suggestive of a shortcut but not conclusive.</strong></p>
+<table>
 <thead>
 <tr>
 <th>Swap direction</th>
@@ -11271,6 +11331,56 @@ detecting snow in the background. Geirhos et al. (2020) name this general failur
 learning." This experiment, in its redesigned form, now shows a modest, if not fully conclusive,
 signal in that same direction, more consistent with those precedents than the original version's
 clean null result was, without being as decisive as either cited example.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=05bf4248">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="Conclusion:-What-the-Six-Comparisons-Add-Up-To">Conclusion: What the Six Comparisons Add Up To<a class="anchor-link" href="#Conclusion:-What-the-Six-Comparisons-Add-Up-To">¶</a></h2><p><strong>The headline.</strong> Two independent levers for improving the model, more data (augmentation) and more
+trainable weights (fine-tuning), both failed to move the allergen catch rate, the one metric a
+pre-meal check actually depends on. Augmentation lifted ranking (ROC-AUC 0.713 to 0.738) without
+changing the catch rate; fine-tuning overfit 126 photos and lowered it. Every model's ROC-AUC, the
+baseline, the augmented model, and all three fine-tuned variants, sits inside Assignment 1's
+bootstrap uncertainty band on this 50-photo test set, so none is reliably better than the frozen
+baseline. The binding constraint is the amount of labeled data, not the model or the training recipe.</p>
+<p><strong>What the interpretability half established.</strong> Masking showed the frozen model uses the whole photo,
+not just its hottest region, so a Grad-CAM heatmap reads as "where the decision was most sensitive,"
+not "everything the decision depends on." The complement pinned the allergen signal to the food
+region (0/13 caught without it). HAAR put a number on attention quality (61% of judgeable photos)
+where Assignment 1 had only 3 examples; LIME, a mechanically unrelated method, agreed and aligned
+somewhat more often, though not significantly. The background-swap test found a modest,
+non-conclusive lean toward following the background, consistent with the shortcut-learning
+precedents it was built to check.</p>
+<p><strong>What I take from this.</strong> Three lessons generalize beyond this dataset:</p>
+<ol>
+<li>On a small dataset, data volume can be the ceiling, and adding model capacity (fine-tuning, a
+learned representation) can hurt rather than help.</li>
+<li>A statistically significant group difference does not imply a usable classifier: the
+reconstruction error was significant in Session 21 (p = 0.01) yet classified at chance (0.534).
+Significance answers "is there a difference," not "can it predict."</li>
+<li>Accuracy is the wrong headline on an imbalanced problem: twice here (fine-tuning, and
+background-only masking) accuracy rose while the catch rate fell, because predicting the majority
+"safe" class games accuracy while catching fewer allergens. The metric has to match the use case.</li>
+</ol>
+<p><strong>On the tools.</strong> The pipeline reaches past what class had covered when the question called for it:
+transfer-model fine-tuning, a convolutional autoencoder (used both as features and as a
+reconstruction-error detector), two interpretability methods contrasted by design (Grad-CAM,
+white-box, against LIME, black-box), three purpose-built metrics (HAAR, LAAR, BCR), and the
+statistics to test them (McNemar's exact test for the paired alignment gap, a cluster bootstrap that
+respects the non-independence of a photo's repeated background swaps). Each was picked to answer a
+specific question the project raised, and several returned negative results, which are reported
+plainly.</p>
+<p><strong>If I had more scope.</strong> The clearest next step is more labeled data (more hand-labeled photos, or
+semi-supervised use of unlabeled ones) rather than a larger model on the same 199. Within this data,
+early stopping on validation loss would curb the fixed-epoch overfitting the fine-tuning and
+training-curve results both show, and, since the 26 hand-crafted features still win the
+representation comparison, PCA on those features would be a more promising direction than the
+higher-dimensional autoencoder bottleneck.</p>
 </div>
 </div>
 </div>
