@@ -4,39 +4,44 @@
 **Status**: Complete, pipeline executed and verified
 
 See `pipeline.ipynb` for the full notebook. Extends Assignment 1 (`Assignments/Assignment 1 - First
-Pipeline/`), reusing its data and base model, informed by the grader's feedback on Assignment 1 plus
-the Session 21 PCW. The new work is grouped by purpose: three attempts to improve the model, three to
-understand it.
+Pipeline/`), reusing its data and base model, informed by Assignment 1's feedback plus the Session 21
+PCW. The new work is grouped by purpose: three attempts to improve the model, one trying a different
+representation, two trying to understand it.
 
 ## 1. High-Level Explanation
 
 Assignment 1 built a food-photo allergen detector and left two real weaknesses: it caught only 38%
 of real allergen photos at the default threshold, and its Grad-CAM interpretability check looked at
-just 3 cherry-picked examples, too few to generalize from. Assignment 2 attacks both, in two groups.
+just 3 cherry-picked examples. Assignment 1's feedback pointed at two concrete ways forward, augment
+the data and turn the Grad-CAM heatmaps into an accuracy test, so Assignment 2 follows both and then
+looks harder at what the model is doing. Model A (Assignment 1's winning network) is held fixed, and
+each comparison changes one thing around it.
 
 **Trying to improve the model.** (1) **Data augmentation** targeted at the minority allergen class,
 to attack the catch rate (Comparison 1). (2) **Fine-tuning** MobileNetV2's top layers, the other
-standard lever for a transfer model, left as future work in Assignment 1 (Comparison 2). (3) The
-Session 21 PCW's **convolutional autoencoder**, tried as a third feature representation and as a
-reconstruction-error signal (Comparison 3).
+standard lever for a transfer model, left as future work in Assignment 1 (Comparison 2). (3)
+**Grad-CAM-guided masking**: show the frozen model only the pixels it attends to and check whether
+accuracy rises, plus the mirror test, only the background (Comparison 3).
 
-**Trying to understand the model.** (4) **Grad-CAM-guided masking**, testing whether accuracy depends
-on the full photo or only the attended pixels, plus the novel **HAAR** metric over 20 photos
-(Comparison 4). (5) **LIME vs. Grad-CAM**, a second, independent interpretability method checked
-against the first, plus the novel **LAAR** metric (Comparison 5). (6) A **background-swap confound
-test**, checking whether the model follows the food or the background, plus the novel **BCR** metric
-(Comparison 6).
+**A different representation.** (4) The Session 21 PCW's **convolutional autoencoder**, tried as a
+third feature representation and as a reconstruction-error signal (Comparison 4).
 
-**The question this assignment actually asks, and its honest answer.** Did these additions fix
-Assignment 1's two weaknesses? The interpretability weakness is now well-characterized, but the catch
-rate did not improve: neither augmentation nor fine-tuning moved it. That points to one conclusion,
-argued with evidence below, with only 126 training photos, this frozen transfer model is near the
-ceiling the data supports. Every result is reported against that question, including the ones that
-say "no."
+**Trying to understand the model.** (5) **LIME vs. Grad-CAM**, a second, independent interpretability
+method checked against the first; both scored for whether their highlighted region lands on the
+allergen food, with the novel **HAAR** and **LAAR** metrics over 20 photos (Comparison 5). (6) A
+**background-swap confound test**, checking whether the model follows the food or the background,
+plus the novel **BCR** metric (Comparison 6).
+
+**What this project set out to answer, and what it found.** Did these additions fix Assignment 1's
+two weaknesses? The interpretability side is now well characterized. The catch rate is not: neither
+augmentation nor fine-tuning moved it, and masking the model down to its attended pixels lowered
+accuracy instead of raising it. With only 126 training photos, the evidence points to the data, not
+the model, as the ceiling. Every result is reported against that question, including the ones that
+came back "no."
 
 ## 2. Pipeline Diagram
 
-![Pipeline diagram: 199 food photos and the Assignment 1 stratified 75/25 train/test split feed an explicit new 85/15 fit/validation split and Model A (baseline frozen MobileNetV2). The six comparisons are grouped by purpose. Trying to improve the model: Comparison 1 (data augmentation, Model A vs. Model B on the augmented fit set), Comparison 2 (fine-tuning MobileNetV2's top layers, Model A vs. Model C), and Comparison 3 (three feature representations, hand-crafted, raw pixels, and the Session 21 PCW autoencoder's latent bottleneck, with the same Logistic Regression classifier, plus the autoencoder's reconstruction error tested as a classifier). Trying to understand the model: Comparison 4 (Grad-CAM-guided masking, full vs. masked accuracy, plus the novel Heatmap-Allergen Alignment Rate metric from a 20-photo manual review), Comparison 5 (LIME vs. Grad-CAM, plus the novel LIME-Allergen Alignment Rate metric on the same 20-photo sample), and Comparison 6 (background-swap confound test, plus the novel Background Confound Rate metric). Model A is reused by Comparisons 2, 4, 5, and 6; the autoencoder feeds Comparison 3. All six comparisons and three novel metrics feed the final discussion, whose conclusion is that with only 126 training photos the data, not the model, is the ceiling.](pipeline_diagram.png)
+![Pipeline diagram: 199 hand-labeled food photos and Assignment 1's stratified 75/25 train/test split feed an explicit 85/15 fit/validation split and Model A, a frozen MobileNetV2 baseline. Six comparisons are grouped by purpose. Trying to improve the model: Comparison 1 data augmentation (Model A vs. Model B), Comparison 2 fine-tuning MobileNetV2's top layers (Model A vs. Model C), and Comparison 3 Grad-CAM-guided masking of the frozen Model A (food-only, background-only, and a 25/50/75 percentile check). A different representation: Comparison 4, a convolutional autoencoder's bottleneck as classifier features plus its reconstruction error tested as a classifier. Trying to understand the model: Comparison 5 LIME vs. Grad-CAM with the novel HAAR and LAAR alignment metrics over 20 photos, and Comparison 6 a background-swap confound test with the novel BCR metric. Model A is reused by Comparisons 2, 3, 5, and 6; the autoencoder feeds Comparison 4. All six comparisons and the three novel metrics feed a final discussion concluding that with only 126 training photos the data, not the model, is the ceiling.](pipeline_diagram.png)
 
 ## 3. Data
 
@@ -69,8 +74,7 @@ and provenance, is in the appendix), per the assignment's own request to flag wh
   126-photo fit set, in notebook Appendix A2.
 - **Grad-CAM-guided masking** (per-image adaptive thresholding,
   $M_{i,j} = \mathbb{1}[\mathrm{heatmap}_{i,j} > \mathrm{percentile}_{50}(\mathrm{heatmap})]$,
-  $\mathrm{masked\_image} = \mathrm{image} \odot M$): full procedure and the honest framing of
-  what this experiment actually tests, in notebook Appendix A4.
+  $\mathrm{masked\_image} = \mathrm{image} \odot M$): full procedure in notebook Appendix A4.
 - **The autoencoder itself** (trained unsupervised in Session 21, reused not retrained here): a
   convolutional encoder, three stride-2 `Conv2D` layers, $64{\times}64{\times}3 \to 8{\times}8{\times}64$,
   the same sliding-filter operation as Assignment 1's CNN, just stride-2 instead of
@@ -78,8 +82,8 @@ and provenance, is in the appendix), per the assignment's own request to flag wh
   training. Trained to minimize reconstruction MSE,
   $\mathcal{L} = \frac{1}{64\cdot64\cdot3}\sum_{i,j,c}(x_{i,j,c}-\hat{x}_{i,j,c})^2$, with no
   allergen label ever used. Assignment 2 reuses only the encoder's flattened
-  $8\times8\times64=4096$-dim bottleneck as a third feature representation (Section 9, Condition
-  3); full layer-by-layer derivation in notebook Appendix A3.
+  $8\times8\times64=4096$-dim bottleneck as a third feature representation (Comparison 4); full
+  layer-by-layer derivation in notebook Appendix A3.
 - **LIME** (Locally Interpretable Model-agnostic Explanations): segments a photo into superpixels,
   perturbs it by randomly hiding subsets of them, queries the real model on each perturbation, and
   fits a local weighted linear surrogate
@@ -99,7 +103,7 @@ Assignment 1's 3-example eyeball check. **Result: 11/18 = 61.1%** (2 of 20 photo
 food item clearly identifiable as the allergen source and were excluded from the denominator,
 the same approach Assignment 1 took on its one unverifiable example; counting those 2 as
 misaligned instead gives the more conservative 11/20 = 55.0%). Full per-photo table and reasoning
-in the notebook's "NEW: Novel Metric" section.
+in the notebook's HAAR section.
 
 **Background Confound Rate (BCR)**, a second, fully automated novel metric (no human judgment
 involved), introduced to test a specific follow-up hypothesis the masking result raised: does the
@@ -120,7 +124,7 @@ following background over food, not statistically conclusive proof of one. A cru
 version of this test (1 random pairing per photo, ambiguous photo included) found exactly 0.500,
 dead chance; this redesign recovered a real signal the cruder design had missed. Full derivation,
 per-pair table, and discussion, including why the HAAR mask-reliability finding above also bounds
-what BCR can claim, in the notebook's "NEW: Background-Swap Confound Test" section.
+what BCR can claim, in the notebook's background-swap section.
 
 **LIME-Allergen Alignment Rate (LAAR)**, the same question HAAR asked of Grad-CAM, now asked of
 LIME, on the identical 20-photo sample, scored against the same known food locations already
@@ -139,14 +143,14 @@ tiny mask; LIME, which never touches gradients, was not vulnerable to that failu
 separate, fully automated check (mean IoU between LIME's and Grad-CAM's regions = 0.260, mean
 fraction of LIME's own region also inside Grad-CAM's = 0.750) confirms real but partial spatial
 agreement between the two independent methods. Full per-photo table and both discussions in the
-notebook's "NEW: LIME vs. Grad-CAM" section.
+notebook's LIME vs. Grad-CAM section.
 
 ## 7-8. Figures
 
 **Showing what the methods do.** `augmentation_examples.png` shows one real allergen photo next to
 its three synthetic variants (rotation, horizontal flip, Gaussian noise), making concrete what
 Comparison 1 feeds the model. `recon_error_distribution.png` overlays the safe and allergen
-reconstruction-error histograms, showing visually why that error classifies at chance (Comparison 3):
+reconstruction-error histograms, showing visually why that error classifies at chance (Comparison 4):
 the two distributions overlap almost completely despite a statistically significant mean difference.
 
 **Characterizing the model's learning.** `training_curves.png` plots loss and accuracy per epoch
@@ -161,7 +165,7 @@ budget.
 
 **Characterizing the model's final performance.** `gradcam_masking_examples.png` is a 4-example
 grid (2 allergen, 2 safe) showing each original test photo next to its top-50%-attention-only
-masked version. It shows what "masking hurt accuracy" (Section 9, Comparison 4) actually removes:
+masked version. It shows what "masking hurt accuracy" (Comparison 3) actually removes:
 plate edges, cutlery, and surrounding table, not only background clutter.
 `bg_swap_examples.png` is a 3-background example for one allergen photo, each swapped image labeled
 with Model A's resulting prediction and whether it followed the food or the background, the pixels
@@ -195,7 +199,22 @@ predicting the majority class (safe) more often, catching fewer allergens. Combi
 1, both standard model-improvement levers (more data, more trainable weights) failed to move the
 catch rate, which points to data volume, not model choice, as the binding constraint.
 
-**3. Feature representation (extending Assignment 1's Condition 2).** Same classifier (Logistic
+**3. Grad-CAM-guided masking.** Model A, unchanged, frozen, run on full test images vs. the same
+test images masked down to each photo's own top-50%-attention region. Result: ROC-AUC 0.713 →
+0.593, accuracy 0.660 → 0.560, catch rate 8/13 → 7/13. Masking **hurt** performance across every metric, so the background context the mask removes was
+contributing signal the frozen MobileNetV2 base relies on. The mirror test (keep only the
+background, black out the attended food region) makes this concrete: with only the background,
+ROC-AUC falls to 0.555 (near chance) and the catch rate drops to 0/13, the model labels every photo
+"safe," so its 0.740 accuracy there is the majority-class trap. The allergen-discriminating signal
+lives mostly in the food region, while the background adds context that lifts the full-image AUC
+above either half alone. Repeated at 25%/75% keep-thresholds to
+confirm the 50% cutoff wasn't cherry-picked: masking hurt performance relative to the full image at
+all three thresholds (ROC-AUC 0.582/0.593/0.503 respectively), though not monotonically, the most
+aggressive masking (keep 25%) produced the worst ROC-AUC but the best raw accuracy, a divergence
+plausibly tied to the black-fill zeroing introducing an extreme, out-of-distribution pixel value
+rather than purely removing information (the notebook discusses this caveat).
+
+**4. Feature representation (extending Assignment 1's Condition 2).** Same classifier (Logistic
 Regression) on three representations: hand-crafted features (Assignment 1, 26-dim, ROC-AUC 0.505),
 raw flattened pixels (Assignment 1, 3072-dim, ROC-AUC 0.430), and the Session 21 PCW autoencoder's
 latent bottleneck (NEW, 4096-dim, ROC-AUC 0.430). The autoencoder ties with raw pixels, both below
@@ -204,27 +223,16 @@ tested directly as a one-number classifier, reaches only test ROC-AUC 0.534 (cha
 statistically significant safe-vs-allergen difference in Session 21 (p = 0.01), a clean example of
 statistical significance not implying predictive power.
 
-**4. Grad-CAM-guided masking.** Model A, unchanged, frozen, run on full test images vs. the same
-test images masked down to each photo's own top-50%-attention region. Result: ROC-AUC 0.713 →
-0.593, accuracy 0.660 → 0.560, catch rate 8/13 → 7/13. Masking **hurt** performance across every
-metric, a negative result that is still informative: the background context the mask removes was
-contributing signal the frozen MobileNetV2 base relies on. Repeated at 25%/75% keep-thresholds to
-confirm the 50% cutoff wasn't cherry-picked: masking hurt performance relative to the full image at
-all three thresholds (ROC-AUC 0.582/0.593/0.503 respectively), though not monotonically, the most
-aggressive masking (keep 25%) produced the worst ROC-AUC but the best raw accuracy, a divergence
-plausibly tied to the black-fill zeroing introducing an extreme, out-of-distribution pixel value
-rather than purely removing information (the notebook discusses this caveat).
-
 **5. LIME vs. Grad-CAM comparison.** A second, independent interpretability check on the same
 20-photo HAAR sample: LIME (black-box, perturbation-based) vs. Grad-CAM (white-box, gradient-based)
 on the same frozen Model A. Automated spatial agreement: mean IoU = 0.260, mean fraction of LIME's
 region also inside Grad-CAM's = 0.750. Human-judged against the same known food locations as HAAR:
 **LAAR = 83.3%** (15/18) vs. **HAAR = 61.1%** (11/18) on the identical photos, LIME aligning with
 the real allergen food meaningfully more often. Two caveats keep this short of a clean "LIME is
-better" claim: the review was not blind, and LIME's region is mechanically smaller than Grad-CAM's. See Section 6 above and the notebook's "NEW: LIME vs. Grad-CAM" section for
+better" claim: the review was not blind, and LIME's region is mechanically smaller than Grad-CAM's. See Section 6 above and the notebook's LIME vs. Grad-CAM section for
 the full per-photo table and both discussions.
 
-**6. Background-swap confound test.** A direct follow-up to Comparison 4's result: masking showed
+**6. Background-swap confound test.** A direct follow-up to Comparison 3's result: masking showed
 background context affects Model A's decision, but not *what specifically* in the background
 matters. 12 allergen test photos (one excluded as already-flagged-ambiguous in HAAR), each paired
 against 3 different safe backgrounds, 36 pairs spliced, each photo's own attended food region kept,
@@ -234,7 +242,7 @@ $[0.486, 0.653]$), a modest lean toward the model following background over food
 not statistically conclusive. An earlier, cruder version of this test (1 arbitrary pairing per
 photo) had found exactly 0.500, dead chance; replicating each food item over 3 independently drawn
 backgrounds recovered a real signal that single-pairing design had missed. See Section 6 above and
-the notebook's "NEW: Background-Swap Confound Test" section for the full equation, per-pair
+the notebook's background-swap section for the full equation, per-pair
 results, and discussion.
 
 **Results table, new conditions:**
@@ -245,21 +253,22 @@ results, and discussion.
 | 1: Augmentation | B: augmented | 0.738 | 0.720 | 61.5% (8/13) |
 | 2: Fine-tuning | A: frozen baseline | 0.713 | 0.660 | 61.5% (8/13) |
 | 2: Fine-tuning | C: top layers unfrozen (best) | 0.680 | 0.740 | 53.8% (7/13) |
-| 3: Representation | Hand-crafted (Assignment 1) | 0.505 | N/A | N/A |
-| 3: Representation | Raw pixels (Assignment 1) | 0.430 | N/A | N/A |
-| 3: Representation | Autoencoder latent (NEW) | 0.430 | N/A | N/A |
-| 3: Representation | Autoencoder recon-error (NEW) | 0.534 | N/A | N/A |
-| 4: Grad-CAM masking | Full image (Model A) | 0.713 | 0.660 | 61.5% (8/13) |
-| 4: Grad-CAM masking | Masked (top 50% attention) | 0.593 | 0.560 | 53.8% (7/13) |
+| 3: Grad-CAM masking | Full image (Model A) | 0.713 | 0.660 | 61.5% (8/13) |
+| 3: Grad-CAM masking | Food only (top 50% attention) | 0.593 | 0.560 | 53.8% (7/13) |
+| 3: Grad-CAM masking | Background only (food removed) | 0.555 | 0.740 | 0.0% (0/13) |
+| 4: Representation | Hand-crafted (Assignment 1) | 0.505 | N/A | N/A |
+| 4: Representation | Raw pixels (Assignment 1) | 0.430 | N/A | N/A |
+| 4: Representation | Autoencoder latent (NEW) | 0.430 | N/A | N/A |
+| 4: Representation | Autoencoder recon-error (NEW) | 0.534 | N/A | N/A |
 
 Plus the three novel metrics: **HAAR = 61.1%** (11/18 judgeable photos, 55.6%-61.1% depending on how
-one ambiguous scoring call is read), **BCR = 0.569** (41/72, cluster-bootstrap 95% CI
-$[0.486, 0.653]$), and **LAAR = 83.3%** (15/18 judgeable photos, same sample as HAAR, 80.6%-83.3%
-depending on the same kind of scoring-rule call).
+one ambiguous scoring call is read), **LAAR = 83.3%** (15/18 judgeable photos, same sample as HAAR,
+80.6%-83.3% depending on the same kind of scoring-rule call), and **BCR = 0.569** (41/72,
+cluster-bootstrap 95% CI $[0.486, 0.653]$).
 
 ## 10. Discussion
 
-**Did anything actually improve the model?** Barely, and that is the honest headline. Of the three
+**Did anything actually improve the model?** Barely. Of the three
 model-improvement attempts, only data augmentation moved a headline metric (ROC-AUC 0.713 → 0.738),
 and even that left the catch-rate problem untouched (8/13 both times). Fine-tuning the top layers
 *hurt* every metric and got worse the more aggressively it was applied, overfitting 126 training
@@ -268,8 +277,7 @@ reconstruction error classified at chance (0.534). So both standard levers for i
 model, more data (augmentation) and more trainable weights (fine-tuning), ran into the same wall.
 The most defensible reading is that with only 126 labeled training photos, the frozen Model A is
 already near the ceiling this dataset supports: the binding constraint is data volume, not the model
-or the training recipe. That is a more useful conclusion than a lucky fractional AUC gain would have
-been, and it is the kind of judgment the assignment's flexibility outcome asks for.
+or the training recipe.
 
 **What the "understanding" half added.** Grad-CAM masking made performance measurably worse, which
 is informative: the model's prediction depends on more of the photo than its own gradient-based
@@ -355,7 +363,7 @@ ran into the small-data ceiling, the most useful next step is more labeled data,
 photos, or semi-supervised use of unlabeled ones, rather than a fancier model on the same 199.
 Within the current data, early stopping on validation loss would at least curb the fixed-epoch
 overfitting the fine-tuning and training-curve results both show. And given that the hand-crafted
-features still win Comparison 3, a worthwhile Unit 2 follow-up is PCA on those 26 features to see
+features still win Comparison 4, a worthwhile follow-up is PCA on those 26 features to see
 whether any are redundant, rather than reaching for a higher-dimensional representation that the
 autoencoder result suggests would not help.
 
@@ -365,9 +373,9 @@ autoencoder result suggests would not help.
   Pipeline/README.md`), reused in full for the base model, Grad-CAM mechanism, and metrics.
 - Session 21 PCW (`PCW/Session 21 - Assignment 2 Prep/`) for the autoencoder, trained there and
   reused here unmodified.
-- Grader feedback on Assignment 1 (via the course forum, 2026-11-19), the direct source of this
-  assignment's two main new techniques (data augmentation, Grad-CAM-guided masking) and the
-  novel metric's motivating question.
+- Feedback on Assignment 1 (via the course forum, 2026-11-19), the source of this assignment's two
+  main new directions (data augmentation, Grad-CAM-guided masking) and the novel metrics' motivating
+  question.
 - Selvaraju, R. R., et al. (2017). *Grad-CAM: Visual Explanations from Deep Networks via
   Gradient-based Localization.* ICCV. Specifically its bias-detection example (a doctor/nurse
   classifier found to be keying off gender), the direct precedent for this assignment's
