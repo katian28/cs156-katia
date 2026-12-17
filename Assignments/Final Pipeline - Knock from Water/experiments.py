@@ -123,6 +123,25 @@ def main():
     for m in ["band-pass", "PCA", "NMF (1 clip)", "NMF (5 clips)", "NMF (clean ref)"]:
         mean, ci, win = stats(m)
         print(f"{m:<18}{mean:>+9.2f}{'+/- '+format(ci,'.2f'):>12}{win*100:>9.0f}%")
+    # Paired significance tests (Wilcoxon signed-rank) across the 60 mixtures.
+    from scipy.stats import wilcoxon
+    piv = {}
+    for r in rows:
+        piv.setdefault(r["method"], {})[(r["pair"], r["snr"])] = r["improvement"]
+
+    def paired(a, b):
+        keys = sorted(set(piv[a]) & set(piv[b]))
+        va = [piv[a][k] for k in keys]; vb = [piv[b][k] for k in keys]
+        w, pv = wilcoxon(va, vb)
+        return w, pv, float(np.median([x - y for x, y in zip(va, vb)])), len(keys)
+
+    print("\npaired Wilcoxon signed-rank (per-mixture difference):")
+    for a, b in [("NMF (1 clip)", "band-pass"), ("NMF (1 clip)", "PCA"),
+                 ("NMF (5 clips)", "NMF (1 clip)")]:
+        w, pv, med, nk = paired(a, b)
+        verdict = "significant" if pv < 0.05 else "NOT significant"
+        print(f"  {a} vs {b:<12} median {med:+.2f} dB  p={pv:.2e}  ({verdict}, n={nk})")
+
     print("\nSaved: results_eval.csv, methods_comparison.png, improvement.png")
 
 
