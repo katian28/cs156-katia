@@ -1,0 +1,4 @@
+condition,si_sdr_db,improvement_db
+band-pass baseline,8.42,8.44
+"NMF, clean reference",15.26,15.27
+"NMF, muffled reference",11.81,11.82
