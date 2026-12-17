@@ -244,6 +244,7 @@ def separate_pca(mixture: np.ndarray, ref_knock, water_dict: np.ndarray,
     NMF isolates the effect of the non-negativity constraint.
     """
     def basis(x, k):
+        """Top-k left singular vectors (PCA directions) of the clip's magnitude spectrogram."""
         V = _magnitude_matrix(x, sr)               # F x T
         U, _, _ = np.linalg.svd(V, full_matrices=False)
         return U[:, :min(k, U.shape[1])]           # top-k left singular vectors (F x k)

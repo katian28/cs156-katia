@@ -63,6 +63,7 @@ def load_water_pool():
 
 
 def _load(name: str) -> np.ndarray:
+    """Load one ESC-50 clip by filename as a 16 kHz mono float array (errors if missing)."""
     path = os.path.join(DATA_ROOT, name)
     if not os.path.exists(path):
         raise FileNotFoundError(

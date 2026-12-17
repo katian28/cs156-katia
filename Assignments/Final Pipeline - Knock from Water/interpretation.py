@@ -20,6 +20,7 @@ CUTOFF = 1500.0
 
 
 def main():
+    """Learn the two dictionaries, build one mixture's soft mask, and save interpretation.png."""
     knocks, waters = esc.load_knock_pool(), esc.load_water_pool()
     ref, test = knocks[0], knocks[1]
     learn_water, test_water = waters[0], waters[1]

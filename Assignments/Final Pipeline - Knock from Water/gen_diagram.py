@@ -19,12 +19,14 @@ ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
 
 
 def box(x, y, w, h, text, fc, ec, fs=10):
+    """Draw a rounded, filled, labelled box at (x, y) with size (w, h)."""
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.2",
                                 facecolor=fc, edgecolor=ec, linewidth=1.6))
     ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs)
 
 
 def arrow(x1, y1, x2, y2, ec="#444444"):
+    """Draw an arrowhead line from (x1, y1) to (x2, y2)."""
     ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>",
                                  mutation_scale=16, linewidth=1.5, color=ec))
 

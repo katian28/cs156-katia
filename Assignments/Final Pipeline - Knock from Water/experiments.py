@@ -46,10 +46,12 @@ def ci95(vals):
 
 
 def improvement(rec, target, base):
+    """SI-SDR improvement of a recovered signal over the raw-mixture baseline (dB)."""
     return sep.si_sdr(rec, target) - base
 
 
 def main():
+    """Evaluate all methods on 60 held-out mixtures, run significance tests, save figures + CSV."""
     knocks = esc.load_knock_pool()          # 20 trimmed knock clips
     waters = esc.load_water_pool()          # 20 water segments
     n = len(knocks)
@@ -87,6 +89,7 @@ def main():
             w.writerow({**r, "improvement": f"{r['improvement']:.3f}"})
 
     def stats(method):
+        """(mean, 95% CI half-width, win-rate) for one method across all 60 mixtures."""
         v = [r["improvement"] for r in rows if r["method"] == method]
         return np.mean(v), ci95(v), float(np.mean(np.array(v) > 0))
 
@@ -130,6 +133,7 @@ def main():
         piv.setdefault(r["method"], {})[(r["pair"], r["snr"])] = r["improvement"]
 
     def paired(a, b):
+        """Paired Wilcoxon on two methods' per-mixture scores: (W, p, median diff, n)."""
         keys = sorted(set(piv[a]) & set(piv[b]))
         va = [piv[a][k] for k in keys]; vb = [piv[b][k] for k in keys]
         w, pv = wilcoxon(va, vb)

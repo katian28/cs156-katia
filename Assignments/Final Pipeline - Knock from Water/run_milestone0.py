@@ -50,6 +50,7 @@ def get_audio():
 
 
 def main():
+    """Run the single end-to-end example and save audio, the SI-SDR table, and figures."""
     ref_knock_clean, test_knock, water_dict, test_water = get_audio()
     ref_knock_muffled = sep.lowpass(ref_knock_clean, MUFFLE_CUTOFF_HZ)
 

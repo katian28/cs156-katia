@@ -105,6 +105,7 @@ def render_failure(pairs):
 
 
 def main():
+    """Run the SNR x cutoff grid over all pairs, write results_grid.csv, and save every figure."""
     pairs = build_pairs()
     rows = []
     for snr in SNRS:
@@ -122,6 +123,7 @@ def main():
             w.writerow({k: (f"{v:.3f}" if isinstance(v, float) else v) for k, v in r.items()})
 
     def cell_mean(key, snr, cutoff):
+        """Mean of one column over the runs in a single (SNR, cutoff) cell."""
         return float(np.mean([r[key] for r in rows
                               if r["snr"] == snr and r["cutoff"] == cutoff]))
 
@@ -162,6 +164,7 @@ def main():
 
     # ---- Cost of muffling: muffled vs clean reference, mean +/- 1 std.
     def mstd(key, c):
+        """(mean, std) of one column over all runs at a single muffle cutoff."""
         v = [r[key] for r in rows if r["cutoff"] == c]
         return float(np.mean(v)), float(np.std(v))
     mm = [mstd("nmf_muffled", c) for c in CUTOFFS]
